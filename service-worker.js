@@ -1,5 +1,5 @@
-const CACHE = 'nicsys-finance-shell-v23';
-const SHELL = ['/manifest.json', '/quick.html', '/icons/nicsys-mark.png', '/icons/nicsys-ia.png', '/icons/camara-ia.png', '/icons/favicon.png', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/sc-gasto.png', '/icons/sc-ingreso.png', '/icons/sc-transferencia.png', '/icons/sc-saldo.png'];
+const CACHE = 'nelapp-shell-v1';
+const SHELL = ['/', '/index.html', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
@@ -13,24 +13,11 @@ self.addEventListener('activate', (e) => {
   self.clients.claim();
 });
 
+// App shell: cache-first. Firebase/Firestore calls (different origin) always go to network.
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return;
   if (e.request.method !== 'GET') return;
-
-  // La pagina principal (index.html / navegacion) siempre va primero a la red,
-  // para no quedar atrapados en una version vieja guardada en cache.
-  // Si no hay internet, recien ahi usa lo ultimo que tenga guardado.
-  if (e.request.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html') {
-    e.respondWith(
-      fetch(e.request)
-        .then((res) => { caches.open(CACHE).then((c) => c.put(e.request, res.clone())); return res; })
-        .catch(() => caches.match(e.request, { ignoreSearch: true }))
-    );
-    return;
-  }
-
-  // El resto de los archivos (iconos, manifest): cache primero, esta bien que no cambien seguido.
   e.respondWith(
     caches.match(e.request).then((cached) => {
       const network = fetch(e.request).then((res) => {
